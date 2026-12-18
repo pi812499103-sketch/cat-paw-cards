@@ -20,9 +20,10 @@ import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
 // Cat Paw Cards entry point, customised for this entry:
-// the playable game is game/index.html (a single offline file,
-// bilingual Chinese/English, no network requests), and the
-// screenshots in screenshots/ show its title, battle and English UI.
+// the playable game is game/index.html plus its styles.css and
+// src/ modules (offline, English default with a Chinese toggle,
+// no network requests); screenshots/ shows the title screen,
+// mid-battle combo state, victory and defeat screens.
 // This program copies both into the output directory and writes
 // dossier.json so the judge can read the entry offline.
 const entryName = 'cat-paw-cards';
