@@ -1,0 +1,73 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>猫爪牌局 Cat Paw Cards</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(1000px 600px at 50% -10%,#ffe9c9,#f7d9b0 45%,#e8b98a);color:#4a2f1d;min-height:100vh}
+.wrap{max-width:980px;margin:auto;padding:20px}h1{text-align:center;margin:6px 0 2px;font-size:38px;letter-spacing:2px}.sub{text-align:center;opacity:.75;margin-bottom:14px}
+.lang{text-align:right}.lang button{border:2px solid #b96f35;background:#fff8ec;border-radius:99px;padding:6px 16px;font-weight:800;cursor:pointer;color:#4a2f1d}
+.arena{display:flex;gap:16px;justify-content:space-between;align-items:stretch}.fighter{flex:1;background:rgba(255,252,246,.88);border:3px solid #d99a5b;border-radius:22px;padding:16px;text-align:center;box-shadow:0 10px 24px rgba(120,70,20,.18)}
+.face{font-size:92px;line-height:1.15;transition:transform .15s}.hit{animation:shake .35s}@keyframes shake{25%{transform:translateX(-9px) rotate(-4deg)}60%{transform:translateX(9px) rotate(4deg)}}
+.bar{height:18px;background:#ead9c4;border-radius:99px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#e4572e,#f2a03d);transition:width .4s}
+.stats{font-weight:700}.intent{background:#fff3d6;border:2px dashed #d99a5b;border-radius:14px;padding:10px;min-width:150px;text-align:center;align-self:center;font-weight:700}
+#log{text-align:center;min-height:28px;font-size:18px;font-weight:700;margin:14px 0}
+.hand{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;min-height:170px}.card{width:150px;min-height:168px;border-radius:18px;border:3px solid #b96f35;background:linear-gradient(180deg,#fffdf7,#ffe8c7);padding:12px;cursor:pointer;text-align:left;box-shadow:0 8px 16px rgba(120,70,20,.2);transition:.15s;font:inherit;color:inherit}
+.card:hover:not(:disabled){transform:translateY(-10px) rotate(-1deg)}.card:disabled{opacity:.45;cursor:not-allowed}.cost{display:inline-block;background:#e4572e;color:#fff;border-radius:99px;padding:2px 10px;font-weight:800}
+.card h3{margin:8px 0 4px;font-size:21px}.card p{margin:0;line-height:1.45}.icon{font-size:34px}
+.controls{text-align:center;margin:16px}.btn{font-size:18px;font-weight:800;border:0;border-radius:99px;padding:13px 30px;background:#4a2f1d;color:#ffe9c9;cursor:pointer}.btn:hover{background:#6b4429}
+.rules{max-width:760px;margin:8px auto;background:rgba(255,252,246,.75);border-radius:16px;padding:12px 18px;line-height:1.6}
+@media(max-width:680px){.arena{flex-direction:column}.face{font-size:70px}.card{width:46%}}
+</style></head><body><div class="wrap">
+<div class="lang"><button id="langBtn">🌐 English</button></div>
+<h1 id="title">🐾 猫爪牌局</h1><div class="sub" id="subtitle"></div>
+<div class="arena">
+ <div class="fighter" id="playerBox"><div class="face">🧑‍🎣</div><h2 id="youName"></h2><div class="bar"><i id="phpBar"></i></div><div class="stats" id="php"></div><div id="pstat"></div></div>
+ <div class="intent" id="intent"></div>
+ <div class="fighter" id="catBox"><div class="face" id="catFace">🐱</div><h2 id="catName"></h2><div class="bar"><i id="chpBar"></i></div><div class="stats" id="chp"></div><div id="cstat"></div></div>
+</div>
+<div id="log"></div><div class="hand" id="hand"></div>
+<div class="controls"><button class="btn" id="endBtn"></button> <button class="btn" id="restartBtn" style="display:none"></button></div>
+<div class="rules" id="rules"></div>
+</div><script>
+let lang='zh';const L=(zh,en)=>lang==='zh'?zh:en;
+const CARDS=[
+ {n:"猫爪快拍",ne:"Quick Paw",i:"🐾",c:1,d:"造成 6 点伤害，+1🐟",de:"Deal 6 damage, +1🐟",f:s=>hurtCat(6,1)},
+ {n:"逗猫棒连击",ne:"Feather Combo",i:"🪶",c:2,d:"造成 11 点伤害，+1🐟",de:"Deal 11 damage, +1🐟",f:s=>hurtCat(11,1)},
+ {n:"纸箱护盾",ne:"Cardboard Shield",i:"📦",c:1,d:"获得 9 点护盾",de:"Gain 9 shield",f:s=>{s.shield+=9;log(L("你钻进纸箱，护盾 +9 📦","You hide in a box: +9 shield 📦"))}},
+ {n:"猫薄荷茶",ne:"Catnip Tea",i:"🍵",c:1,d:"恢复 7 点生命，抽 1 张牌",de:"Heal 7 HP, draw 1 card",f:s=>{s.php=Math.min(50,s.php+7);draw(1);log(L("喝口茶，生命 +7 🍵","A sip of tea: +7 HP 🍵"))}},
+ {n:"激光笔乱舞",ne:"Laser Dance",i:"🔴",c:2,d:"造成 5×2 点伤害，+2🐟",de:"Deal 5×2 damage, +2🐟",f:s=>hurtCat(10,2)},
+ {n:"满盆小鱼干",ne:"Bowl of Fish",i:"🐟",c:0,need:3,d:"消耗 3🐟，造成 22 点伤害",de:"Spend 3🐟, deal 22 damage",f:s=>{s.fish-=3;hurtCat(22,0)}},
+];
+let s,lastLog=['',''];
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newGame(){s={php:50,chp:95,shield:0,energy:3,fish:0,turn:1,over:false,deck:shuffle([...Array(14)].map((_,i)=>CARDS[i%5])),hand:[],intent:pickIntent()};document.getElementById('catFace').textContent='🐱';draw(5);log(L("开局！先看看猫店长想干嘛 👀","Game start! Check what the cat plans to do 👀"));render()}
+function pickIntent(){const r=Math.random();return r<.45?{t:"attack",v:10+Math.floor(Math.random()*6),txt:"🐾 准备拍你",txte:"🐾 About to swat you"}:r<.7?{t:"charge",v:20,txt:"😼 蓄力重拍",txte:"😼 Charging a heavy swat"}:r<.88?{t:"heal",v:8,txt:"🍮 想偷吃布丁回血",txte:"🍮 Sneaking pudding to heal"}:{t:"steal",v:1,txt:"🐟 盯上了你的小鱼干",txte:"🐟 Eyeing your fish"}}
+function draw(n){while(n-->0){if(!s.deck.length)s.deck=shuffle([...Array(14)].map((_,i)=>CARDS[i%5]));if(s.hand.length<8)s.hand.push(s.deck.pop())}}
+function log(m){document.getElementById('log').textContent=m}
+function beep(f){try{const a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.18);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.2)}catch(e){}}
+function hurtCat(dmg,fish){s.chp-=dmg;s.fish=Math.min(5,s.fish+fish);beep(520);const b=document.getElementById('catBox');b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');log(L(`命中！店长 -${dmg} 血${fish?`，+${fish}🐟`:''}`,`Hit! Cat -${dmg} HP${fish?`, +${fish}🐟`:''}`));checkEnd()}
+function play(i){const card=s.hand[i];if(s.over||s.energy<card.c||(card.need&&s.fish<card.need))return;s.energy-=card.c;s.hand.splice(i,1);card.f(s);if(!s.over&&s.fish>=3&&!s.hand.some(c=>c.need))s.hand.push(CARDS[5]);render()}
+function endTurn(){if(s.over)return;const it=s.intent;
+ if(it.t==='attack'||it.t==='charge'){let dmg=it.v,abs=Math.min(s.shield,dmg);s.shield-=abs;s.php-=(dmg-abs);beep(180);const b=document.getElementById('playerBox');b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');log(L(`店长一爪拍来 ${dmg} 点${abs?`，护盾挡下 ${abs}`:''}！`,`The cat swats for ${dmg}${abs?`, shield blocks ${abs}`:''}!`))}
+ else if(it.t==='heal'){s.chp=Math.min(95,s.chp+it.v);log(L("店长偷吃布丁，恢复 8 血 🍮","The cat sneaks pudding and heals 8 HP 🍮"))}
+ else{s.fish=Math.max(0,s.fish-1);log(L("店长叼走 1 条小鱼干 🐟","The cat steals 1 fish 🐟"))}
+ if(checkEnd()){render();return}
+ s.turn++;s.energy=3;s.shield=0;s.intent=pickIntent();draw(2);render()}
+function checkEnd(){if(s.chp<=0){s.over=true;document.getElementById('catFace').textContent='😻';log(L(`🎉 第 ${s.turn} 回合获胜！小鱼干归你啦，店长认你当老大！`,`🎉 You win on turn ${s.turn}! The fish are yours — the cat accepts you as boss!`))}else if(s.php<=0){s.over=true;log(L("😿 你被拍趴了……再来一局报仇！","😿 You got swatted flat… rematch?"))}return s.over}
+function render(){
+ title.textContent=L('🐾 猫爪牌局','🐾 Cat Paw Cards');
+ subtitle.textContent=L('奶油猫店长守着最后一包小鱼干——3 分钟一局，打赢它带走！','A cream-cat shopkeeper guards the last pack of dried fish — win a 3-minute duel to take it home!');
+ youName.textContent=L('你','You');catName.textContent=L('奶油猫店长','Cream Cat Keeper');
+ endBtn.textContent=L('结束回合 ▶','End Turn ▶');restartBtn.textContent=L('再来一局 🔁','Play Again 🔁');
+ langBtn.textContent=lang==='zh'?'🌐 English':'🌐 中文';
+ rules.innerHTML=L('<b>怎么玩：</b>每回合 3 点精力，点手牌出牌。攻击攒「小鱼干 🐟」，攒够 3 条就能放终极牌「满盆小鱼干」。先看中间的<b>猫的意图</b>再决定进攻还是叠护盾——它蓄力时这一回合结束会重拍。把店长血量打到 0 获胜，你先倒下就输啦。',
+ '<b>How to play:</b> You have 3 energy each turn — click cards to play them. Attacks earn dried fish 🐟; collect 3 to unleash the ultimate card “Bowl of Fish”. Read the <b>cat’s intent</b> in the middle before choosing attack or shield — a charging cat hits hard at end of turn. Reduce the keeper to 0 HP to win; if you fall first, you lose.');
+ php.textContent=`❤️ ${Math.max(0,s.php)} / 50`;phpBar.style.width=Math.max(0,s.php/50*100)+'%';
+ chp.textContent=`❤️ ${Math.max(0,s.chp)} / 95`;chpBar.style.width=Math.max(0,s.chp/95*100)+'%';
+ pstat.textContent=L(`⚡ 精力 ${s.energy}/3　🛡️ 护盾 ${s.shield}　🐟 ${s.fish}/3`,`⚡ Energy ${s.energy}/3　🛡️ Shield ${s.shield}　🐟 ${s.fish}/3`);
+ cstat.textContent=L(`第 ${s.turn} 回合`,`Turn ${s.turn}`);
+ intent.innerHTML=`${L('猫的意图','Cat’s intent')}<br>${lang==='zh'?s.intent.txt:s.intent.txte}${s.intent.t==='attack'||s.intent.t==='charge'?`<br>${L('预计伤害','Incoming damage')} ${s.intent.v}`:''}`;
+ hand.innerHTML=s.hand.map((c,i)=>`<button class="card" ${s.over||s.energy<c.c||(c.need&&s.fish<c.need)?'disabled':''} onclick="play(${i})"><span class="cost">${c.c}⚡</span><div class="icon">${c.i}</div><h3>${lang==='zh'?c.n:c.ne}</h3><p>${lang==='zh'?c.d:c.de}</p></button>`).join('');
+ endBtn.style.display=s.over?'none':'';restartBtn.style.display=s.over?'':'none';
+}
+endBtn.onclick=endTurn;restartBtn.onclick=newGame;
+langBtn.onclick=()=>{lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';render()};
+newGame();
+</script></body></html>
