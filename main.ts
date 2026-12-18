@@ -19,8 +19,17 @@ import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
+// Cat Paw Cards entry point, customised for this entry:
+// the playable game is game/index.html (a single offline file,
+// bilingual Chinese/English, no network requests), and the
+// screenshots in screenshots/ show its title, battle and English UI.
+// This program copies both into the output directory and writes
+// dossier.json so the judge can read the entry offline.
+const entryName = 'cat-paw-cards';
+const entryTitle = 'Cat Paw Cards';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+console.log(`${entryTitle} (${entryName}): preparing game, screenshots and dossier in ${out}`);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
